@@ -1,0 +1,766 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI স্টিল শপ ম্যানেজার</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#0a0f1e;color:#e2e8f0;min-height:100vh}
+.layout{display:flex;min-height:100vh}
+/* SIDEBAR */
+.sidebar{width:225px;background:#0d1424;border-right:1px solid #1a2540;display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-brand{padding:18px 16px;border-bottom:1px solid #1a2540;display:flex;align-items:center;gap:10px}
+.brand-icon{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ef4444);display:flex;align-items:center;justify-content:center;font-size:20px}
+.brand-text{font-size:14px;font-weight:700;color:#f1f5f9}
+.brand-sub{font-size:10px;color:#64748b}
+.shop-info{padding:12px 14px;border-bottom:1px solid #1a2540}
+.shop-name-box{background:#1a2540;border-radius:8px;padding:8px 11px;font-size:12px;color:#94a3b8;border:1px solid #243056}
+.price-alert{background:#431407;border:1px solid #7c2d12;border-radius:8px;padding:8px 11px;margin-top:8px;font-size:11px;color:#fbbf24;display:flex;align-items:center;gap:6px}
+.nav{flex:1;padding:6px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:#94a3b8;cursor:pointer;border-left:3px solid transparent;transition:all .2s;position:relative}
+.nav-item:hover{background:#1a2540;color:#e2e8f0}
+.nav-item.on{background:#1a2540;color:#f59e0b;border-left:3px solid #f59e0b}
+.nav-icon{font-size:15px;width:20px;text-align:center}
+.badge-red{position:absolute;right:14px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:10px}
+.ai-sidebar{margin:10px;background:#1a2540;border-radius:10px;padding:11px;border:1px solid #243056}
+.ai-sidebar-title{font-size:10px;color:#64748b;margin-bottom:5px;display:flex;align-items:center;gap:5px}
+.ai-sidebar-text{font-size:11px;color:#94a3b8;line-height:1.6}
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:#0d1424;border-bottom:1px solid #1a2540;padding:11px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.topbar-left{font-size:12px;color:#64748b}
+.topbar-left b{color:#f59e0b}
+.topbar-right{display:flex;gap:7px;flex-wrap:wrap}
+.btn{padding:7px 13px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .2s}
+.btn-voice{background:#1a2540;color:#a78bfa;border:1px solid #6366f1}
+.btn-voice:hover{background:#312e81}
+.btn-sell{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff}
+.btn-price{background:#1a2540;color:#fbbf24;border:1px solid #f59e0b}
+.btn-price:hover{background:#431407}
+.content{flex:1;overflow-y:auto;padding:18px 20px}
+/* TABS */
+.tabs{display:flex;gap:2px;margin-bottom:16px;background:#0d1424;border-radius:10px;padding:4px;border:1px solid #1a2540}
+.tab{flex:1;padding:8px 6px;font-size:11px;font-weight:500;color:#64748b;cursor:pointer;border:none;background:none;border-radius:7px;transition:all .2s;text-align:center}
+.tab.on{background:#1a2540;color:#f59e0b}
+.pane{display:none}
+.pane.on{display:block}
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:18px}
+.met{background:#0d1424;border:1px solid #1a2540;border-radius:12px;padding:14px;position:relative;overflow:hidden}
+.met::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.met.gold::before{background:linear-gradient(90deg,#f59e0b,#ef4444)}
+.met.green::before{background:linear-gradient(90deg,#10b981,#0891b2)}
+.met.red::before{background:linear-gradient(90deg,#ef4444,#f59e0b)}
+.met.blue::before{background:linear-gradient(90deg,#0891b2,#6366f1)}
+.met.purple::before{background:linear-gradient(90deg,#6366f1,#a78bfa)}
+.met-v{font-size:22px;font-weight:700;margin-bottom:2px}
+.met.gold .met-v{color:#fbbf24}
+.met.green .met-v{color:#4ade80}
+.met.red .met-v{color:#f87171}
+.met.blue .met-v{color:#38bdf8}
+.met.purple .met-v{color:#a78bfa}
+.met-l{font-size:11px;color:#64748b}
+.met-sub{font-size:10px;color:#475569;margin-top:2px}
+/* TABLE */
+.sec-title{font-size:13px;font-weight:600;color:#e2e8f0;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.tbl-wrap{background:#0d1424;border:1px solid #1a2540;border-radius:12px;overflow:hidden;margin-bottom:16px}
+.rtable{width:100%;border-collapse:collapse}
+.rtable th{background:#111827;font-size:10px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.06em;padding:9px 12px;text-align:left}
+.rtable td{padding:9px 12px;border-top:1px solid #1a2540;font-size:13px;vertical-align:middle}
+.rtable tr:hover td{background:#1a254020}
+/* BADGES */
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px}
+.b-kg{background:#1e3a5f;color:#38bdf8}
+.b-ton{background:#1a2540;color:#a78bfa}
+.b-ft{background:#052e16;color:#4ade80}
+.b-pcs{background:#431407;color:#fbbf24}
+.b-low{background:#450a0a;color:#f87171}
+.b-ok{background:#052e16;color:#4ade80}
+.b-warn{background:#431407;color:#fbbf24}
+/* ALERT ROWS */
+.al-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #1a2540}
+.al-row:last-child{border-bottom:none}
+.al-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.al-icon.red{background:#450a0a}
+.al-icon.amber{background:#431407}
+.al-icon.blue{background:#0c2d4a}
+.al-title{font-size:13px;font-weight:600;color:#e2e8f0}
+.al-sub{font-size:11px;color:#64748b;margin-top:1px}
+.order-btn{margin-left:auto;background:#1a2540;border:1px solid #243056;color:#38bdf8;font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+/* PRICE UPDATE */
+.price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px}
+.price-card{background:#0d1424;border:1px solid #1a2540;border-radius:12px;padding:14px}
+.price-card-name{font-size:13px;font-weight:600;color:#e2e8f0;margin-bottom:8px}
+.price-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.price-label{font-size:11px;color:#64748b}
+.price-input{background:#1a2540;border:1px solid #243056;border-radius:6px;color:#fbbf24;font-size:13px;font-weight:600;width:90px;padding:5px 8px;text-align:right;outline:none}
+.price-input:focus{border-color:#f59e0b}
+.price-unit{font-size:10px;color:#475569;margin-left:4px}
+.update-btn{width:100%;margin-top:8px;padding:7px;background:linear-gradient(135deg,#f59e0b,#ef4444);border:none;border-radius:7px;color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+/* AI CHAT */
+.chat-wrap{background:#0d1424;border:1px solid #1a2540;border-radius:12px;overflow:hidden}
+.chat-header{background:#111827;padding:11px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #1a2540}
+.chat-ai-dot{width:8px;height:8px;border-radius:50%;background:#4ade80}
+.chat-msgs{height:300px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;gap:8px;align-items:flex-end}
+.msg.user{flex-direction:row-reverse}
+.avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.avatar.ai{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff}
+.avatar.user{background:#334155;color:#94a3b8}
+.bubble{max-width:78%;padding:9px 13px;border-radius:12px;font-size:13px;line-height:1.6}
+.ai .bubble{background:#1a2540;color:#e2e8f0;border-radius:12px 12px 12px 2px}
+.user .bubble{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border-radius:12px 12px 2px 12px}
+.quick-q{padding:8px 14px;border-top:1px solid #1a2540;display:flex;gap:5px;flex-wrap:wrap}
+.qq{font-size:11px;padding:5px 10px;border:1px solid #243056;border-radius:14px;cursor:pointer;color:#94a3b8;background:#0d1424;transition:all .2s}
+.qq:hover{background:#1a2540;color:#f59e0b;border-color:#f59e0b}
+.chat-input-row{padding:10px 14px;border-top:1px solid #1a2540;display:flex;gap:8px}
+.chat-input-row input{flex:1;background:#1a2540;border:1px solid #243056;border-radius:8px;color:#e2e8f0;font-size:13px;padding:8px 12px;outline:none}
+.chat-input-row input:focus{border-color:#f59e0b}
+.send-btn{background:linear-gradient(135deg,#f59e0b,#ef4444);border:none;color:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px}
+/* HISTORY */
+.date-filter{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.date-filter select,.date-filter input{background:#1a2540;border:1px solid #243056;border-radius:8px;color:#e2e8f0;font-size:13px;padding:7px 11px;outline:none;cursor:pointer}
+.date-filter input:focus,.date-filter select:focus{border-color:#f59e0b}
+.hist-card{background:#0d1424;border:1px solid #1a2540;border-radius:12px;padding:14px;margin-bottom:10px}
+.hist-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #1a254020}
+.hist-row:last-child{border-bottom:none}
+/* VOICE MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.on{display:flex}
+.modal{background:#0d1424;border:1px solid #243056;border-radius:16px;padding:26px;width:360px;text-align:center}
+.mic-btn{width:80px;height:80px;border-radius:50%;background:#1a2540;border:3px solid #243056;font-size:32px;cursor:pointer;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.mic-btn.on{border-color:#ef4444;background:#450a0a;animation:pulse .9s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.transcript-box{background:#1a2540;border:1px solid #243056;border-radius:8px;padding:10px 14px;font-size:13px;color:#e2e8f0;min-height:36px;margin-bottom:12px}
+.vr{padding:10px 14px;border-radius:8px;font-size:13px;display:none;margin-bottom:12px}
+.vr-ok{background:#052e16;color:#4ade80;border:1px solid #166534}
+.vr-err{background:#450a0a;color:#f87171;border:1px solid #991b1b}
+.modal-hint{font-size:11px;color:#475569;line-height:1.9;background:#111827;border-radius:8px;padding:10px;text-align:left}
+.modal-close{margin-top:12px;background:#1a2540;border:1px solid #243056;color:#94a3b8;padding:7px 20px;border-radius:8px;cursor:pointer;font-size:13px}
+/* SELL MODAL */
+.smodal{background:#0d1424;border:1px solid #243056;border-radius:16px;padding:22px;width:500px;max-width:96vw;max-height:82vh;overflow-y:auto}
+.s-search{width:100%;background:#1a2540;border:1px solid #243056;border-radius:8px;color:#e2e8f0;font-size:13px;padding:8px 12px;outline:none;margin-bottom:10px}
+.s-search:focus{border-color:#f59e0b}
+.prod-item{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;border-bottom:1px solid #1a2540}
+.prod-item:hover{background:#1a254030}
+.pi-name{font-size:13px;font-weight:600;color:#e2e8f0}
+.pi-meta{font-size:11px;color:#64748b;margin-top:1px}
+.pi-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.qctrl{display:flex;align-items:center;gap:4px}
+.qb{width:24px;height:24px;border-radius:50%;background:#243056;border:none;color:#e2e8f0;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+.qb:hover{background:#334155}
+.qv{width:44px;background:#0a0f1e;border:1px solid #243056;border-radius:5px;color:#e2e8f0;font-size:12px;text-align:center;padding:3px}
+.usel{background:#0a0f1e;border:1px solid #243056;border-radius:5px;color:#e2e8f0;font-size:11px;padding:3px 5px;cursor:pointer}
+.add-c-btn{background:#f59e0b20;border:1px solid #f59e0b;color:#fbbf24;font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer}
+.cart-bottom{border-top:1px solid #1a2540;margin-top:12px;padding-top:12px}
+.c-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:#94a3b8}
+.c-total{display:flex;justify-content:space-between;font-size:15px;font-weight:700;color:#fbbf24;margin-top:8px}
+.confirm-btn{width:100%;margin-top:11px;padding:11px;background:linear-gradient(135deg,#f59e0b,#ef4444);border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+/* TOAST */
+.toast{display:none;position:fixed;bottom:24px;right:24px;background:#052e16;border:1px solid #166534;color:#4ade80;padding:12px 20px;border-radius:12px;font-size:13px;font-weight:500;z-index:200;box-shadow:0 4px 24px rgba(0,0,0,.5)}
+/* CUT CALCULATOR */
+.calc-wrap{background:#0d1424;border:1px solid #1a2540;border-radius:12px;padding:16px;margin-bottom:16px}
+.calc-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
+.calc-field{display:flex;flex-direction:column;gap:4px}
+.calc-label{font-size:11px;color:#64748b}
+.calc-input{background:#1a2540;border:1px solid #243056;border-radius:7px;color:#e2e8f0;font-size:13px;padding:7px 10px;width:110px;outline:none}
+.calc-input:focus{border-color:#f59e0b}
+.calc-btn{padding:8px 16px;background:linear-gradient(135deg,#f59e0b,#ef4444);border:none;border-radius:7px;color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.calc-result{background:#1a2540;border:1px solid #243056;border-radius:8px;padding:12px;font-size:13px;color:#e2e8f0;line-height:1.8;display:none}
+</style>
+</head>
+<body>
+<div class="layout">
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🔩</div>
+    <div><div class="brand-text">AI স্টিল ম্যানেজার</div><div class="brand-sub">Real-time · v1.0</div></div>
+  </div>
+  <div class="shop-info">
+    <div class="shop-name-box">করিম স্টিল এন্ড হার্ডওয়্যার, ঢাকা</div>
+    <div class="price-alert">⚠ আজকে রডের দাম বেড়েছে ৳২/কেজি</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-item on" onclick="showPane('overview')"><span class="nav-icon">📊</span>Overview</div>
+    <div class="nav-item" onclick="showPane('sell')"><span class="nav-icon">💰</span>বিক্রির রেকর্ড</div>
+    <div class="nav-item" onclick="showPane('stock')"><span class="nav-icon">📦</span>স্টক সতর্কতা<span class="badge-red">৩</span></div>
+    <div class="nav-item" onclick="showPane('price')"><span class="nav-icon">💲</span>দাম আপডেট</div>
+    <div class="nav-item" onclick="showPane('cut')"><span class="nav-icon">✂️</span>কাটা ক্যালকুলেটর</div>
+    <div class="nav-item" onclick="showPane('history')"><span class="nav-icon">📅</span>বিক্রির ইতিহাস</div>
+    <div class="nav-item" onclick="showPane('ai')"><span class="nav-icon">🤖</span>AI ম্যানেজার</div>
+  </nav>
+  <div class="ai-sidebar">
+    <div class="ai-sidebar-title">🤖 AI বলছে</div>
+    <div class="ai-sidebar-text" id="aiTip">আজকে ১২mm রড সবচেয়ে বেশি বিক্রি হচ্ছে। ৮mm রডের স্টক শেষের পথে — অর্ডার দিন।</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">শনিবার, ৬ জুন ২০২৬ &nbsp;|&nbsp; <b id="liveTime"></b> &nbsp;|&nbsp; রডের বাজারদর আজ: <b>৳৮৫/কেজি</b></div>
+    <div class="topbar-right">
+      <button class="btn btn-voice" onclick="openVoice()">🎙️ ভয়েস এন্ট্রি</button>
+      <button class="btn btn-sell" onclick="openSell()">+ বিক্রি যোগ</button>
+      <button class="btn btn-price" onclick="showPane('price')">💲 দাম আপডেট</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- OVERVIEW -->
+    <div class="pane on" id="pane-overview">
+      <div style="font-size:20px;font-weight:700;color:#e2e8f0;margin-bottom:4px">আজকের Overview</div>
+      <div style="font-size:12px;color:#475569;margin-bottom:16px">শনিবার, ৬ জুন ২০২৬</div>
+      <div class="metrics">
+        <div class="met gold"><div class="met-v" id="m-sell">৳৮৬,৪০০</div><div class="met-l">আজকের বিক্রি</div><div class="met-sub">১৮টি লেনদেন</div></div>
+        <div class="met green"><div class="met-v" id="m-profit">৳১২,৮০০</div><div class="met-l">আজকের লাভ</div><div class="met-sub">মার্জিন ১৫%</div></div>
+        <div class="met blue"><div class="met-v" id="m-weight">৩.২ টন</div><div class="met-l">মোট বিক্রি (ওজন)</div><div class="met-sub">৩,২০০ কেজি</div></div>
+        <div class="met red"><div class="met-v">৩</div><div class="met-l">কম স্টক</div><div class="met-sub">এখনই অর্ডার দিন</div></div>
+        <div class="met purple"><div class="met-v" id="m-cut">১২টি</div><div class="met-l">কাটা অর্ডার</div><div class="met-sub">আজকে</div></div>
+      </div>
+
+      <div class="sec-title"><div class="live-dot"></div>আজকের বিক্রি — Realtime</div>
+      <div class="tbl-wrap">
+        <table class="rtable">
+          <thead><tr><th>পণ্য</th><th>পরিমাণ</th><th>ইউনিট</th><th>দাম/ইউনিট</th><th>মোট</th><th>লাভ</th><th>সময়</th></tr></thead>
+          <tbody id="realtimeTbl"></tbody>
+        </table>
+      </div>
+
+      <div class="sec-title">⚠ কম স্টক — অর্ডার দিন</div>
+      <div class="tbl-wrap" id="overviewAlerts"></div>
+    </div>
+
+    <!-- SELL RECORDS -->
+    <div class="pane" id="pane-sell">
+      <div style="font-size:18px;font-weight:700;margin-bottom:14px">💰 বিক্রির রেকর্ড</div>
+      <div class="tbl-wrap">
+        <table class="rtable">
+          <thead><tr><th>#</th><th>পণ্য</th><th>পরিমাণ</th><th>ইউনিট</th><th>মোট</th><th>লাভ</th><th>সময়</th><th></th></tr></thead>
+          <tbody id="sellTbl"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STOCK -->
+    <div class="pane" id="pane-stock">
+      <div style="font-size:18px;font-weight:700;margin-bottom:14px">📦 স্টক সতর্কতা</div>
+      <div class="tbl-wrap" id="stockFull"></div>
+      <div style="font-size:14px;font-weight:600;margin:16px 0 10px;color:#e2e8f0">সম্পূর্ণ স্টক লিস্ট</div>
+      <div class="tbl-wrap">
+        <table class="rtable">
+          <thead><tr><th>পণ্য</th><th>বর্তমান স্টক</th><th>ইউনিট</th><th>মিনিমাম</th><th>অবস্থা</th><th>দাম/ইউনিট</th></tr></thead>
+          <tbody id="fullStockTbl"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PRICE UPDATE -->
+    <div class="pane" id="pane-price">
+      <div style="font-size:18px;font-weight:700;margin-bottom:6px">💲 দাম আপডেট</div>
+      <div style="font-size:12px;color:#64748b;margin-bottom:16px">স্টিলের বাজারদর প্রতিদিন বদলায়। এখানে দাম আপডেট করলে সব হিসাব স্বয়ংক্রিয়ভাবে বদলাবে।</div>
+      <div class="price-grid" id="priceGrid"></div>
+    </div>
+
+    <!-- CUT CALCULATOR -->
+    <div class="pane" id="pane-cut">
+      <div style="font-size:18px;font-weight:700;margin-bottom:6px">✂️ কাটা ক্যালকুলেটর</div>
+      <div style="font-size:12px;color:#64748b;margin-bottom:16px">৪০ ফুট রড থেকে কাস্টমার ১২ ফুট নিলে বাকি কত থাকবে, দাম কত — হিসাব করুন।</div>
+      <div class="calc-wrap">
+        <div class="calc-row">
+          <div class="calc-field">
+            <div class="calc-label">পণ্যের নাম</div>
+            <select class="calc-input" id="calcProd" style="width:160px">
+              <option>12mm রড (40ft)</option>
+              <option>10mm রড (40ft)</option>
+              <option>8mm রড (40ft)</option>
+              <option>16mm রড (40ft)</option>
+              <option>অ্যাঙ্গেল বার (20ft)</option>
+            </select>
+          </div>
+          <div class="calc-field">
+            <div class="calc-label">পুরো দৈর্ঘ্য (ফুট)</div>
+            <input class="calc-input" type="number" id="calcTotal" value="40"/>
+          </div>
+          <div class="calc-field">
+            <div class="calc-label">কাস্টমার নেবে (ফুট)</div>
+            <input class="calc-input" type="number" id="calcCut" value="12"/>
+          </div>
+          <div class="calc-field">
+            <div class="calc-label">দাম/ফুট (৳)</div>
+            <input class="calc-input" type="number" id="calcPrice" value="112"/>
+          </div>
+          <button class="calc-btn" onclick="calcCut()">হিসাব করুন</button>
+        </div>
+        <div class="calc-result" id="calcResult"></div>
+      </div>
+      <div style="font-size:14px;font-weight:600;margin-bottom:10px;color:#e2e8f0">আজকের কাটা অর্ডার</div>
+      <div class="tbl-wrap">
+        <table class="rtable">
+          <thead><tr><th>পণ্য</th><th>পুরো দৈর্ঘ্য</th><th>কাটা</th><th>বাকি</th><th>দাম</th><th>সময়</th></tr></thead>
+          <tbody id="cutTbl"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="pane" id="pane-history">
+      <div style="font-size:18px;font-weight:700;margin-bottom:14px">📅 বিক্রির ইতিহাস</div>
+      <div class="date-filter">
+        <select id="hRange" onchange="renderHistory()">
+          <option value="7">শেষ ৭ দিন</option>
+          <option value="15">শেষ ১৫ দিন</option>
+          <option value="30">শেষ ৩০ দিন</option>
+          <option value="all">সব দিন</option>
+        </select>
+        <input type="date" id="hFrom" onchange="renderHistory()"/>
+        <span style="font-size:12px;color:#64748b">থেকে</span>
+        <input type="date" id="hTo" onchange="renderHistory()"/>
+        <span style="font-size:12px;color:#64748b">পর্যন্ত</span>
+      </div>
+      <div id="histContent"></div>
+    </div>
+
+    <!-- AI MANAGER -->
+    <div class="pane" id="pane-ai">
+      <div style="font-size:18px;font-weight:700;margin-bottom:14px">🤖 AI ম্যানেজার</div>
+      <div class="chat-wrap">
+        <div class="chat-header">
+          <div class="chat-ai-dot"></div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#e2e8f0">AI স্টিল সহকারী</div>
+            <div style="font-size:11px;color:#64748b">সবসময় অনলাইন</div>
+          </div>
+        </div>
+        <div class="chat-msgs" id="chatMsgs">
+          <div class="msg ai">
+            <div class="avatar ai">AI</div>
+            <div class="bubble">আস্সালামুয়ালাইকুম! আমি আপনার স্টিল দোকানের সব তথ্য জানি। বিক্রি, স্টক, দাম, লাভ-ক্ষতি বা যেকোনো প্রশ্ন করুন বাংলায়।</div>
+          </div>
+        </div>
+        <div class="quick-q">
+          <div class="qq" onclick="askAI('আজকে কত বিক্রি হলো?')">আজকের বিক্রি?</div>
+          <div class="qq" onclick="askAI('কোন পণ্য সবচেয়ে বেশি বিক্রি হয়েছে?')">সেরা পণ্য?</div>
+          <div class="qq" onclick="askAI('কোন স্টক শেষ হওয়ার পথে?')">স্টক কম কোথায়?</div>
+          <div class="qq" onclick="askAI('গত ৭ দিনে মোট কত বিক্রি?')">৭ দিনের বিক্রি?</div>
+          <div class="qq" onclick="askAI('আজকে লাভ কত হলো?')">আজকের লাভ?</div>
+          <div class="qq" onclick="askAI('রডের দাম বাড়লে কত লাভ বাড়বে?')">দাম বাড়লে লাভ?</div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chatIn" placeholder="যেকোনো প্রশ্ন লিখুন..." onkeydown="if(event.key==='Enter')sendChat()"/>
+          <button class="send-btn" onclick="sendChat()">পাঠান</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- VOICE MODAL -->
+<div class="modal-overlay" id="voiceModal">
+  <div class="modal">
+    <div style="font-size:16px;font-weight:700;color:#e2e8f0;margin-bottom:4px">🎙️ ভয়েস এন্ট্রি</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:18px">মাইক চাপুন, তারপর বলুন</div>
+    <div class="mic-btn" id="micBtn" onclick="toggleMic()">🎙️</div>
+    <div style="font-size:13px;color:#94a3b8;margin-bottom:8px" id="micStat">মাইক বোতাম চাপুন</div>
+    <div class="transcript-box" id="transcript">এখানে কথা দেখাবে...</div>
+    <div class="vr" id="voiceRes"></div>
+    <div class="modal-hint">
+      <b style="color:#64748b">উদাহরণ:</b><br>
+      "১২mm রড ৫০ কেজি বিক্রি"<br>
+      "সিমেন্ট ৫ বস্তা বিক্রি"<br>
+      "অ্যাঙ্গেল বার ১০ ফুট বিক্রি"<br>
+      "রড ১০০ কেজি বিক্রি"
+    </div>
+    <button class="modal-close" onclick="closeVoice()">বন্ধ করুন</button>
+  </div>
+</div>
+
+<!-- SELL MODAL -->
+<div class="modal-overlay" id="sellModal">
+  <div class="smodal">
+    <div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:12px">🔩 বিক্রি যোগ করুন</div>
+    <input class="s-search" type="text" id="sSearch" placeholder="পণ্য খুঁজুন... রড, সিমেন্ট, অ্যাঙ্গেল..." oninput="filterSell()"/>
+    <div id="slist" style="max-height:280px;overflow-y:auto"></div>
+    <div class="cart-bottom" id="cartBot" style="display:none">
+      <div style="font-size:12px;font-weight:600;color:#64748b;margin-bottom:8px">🛒 কার্ট</div>
+      <div id="cRows"></div>
+      <div class="c-total"><span>মোট</span><span id="cTotal">৳০</span></div>
+      <button class="confirm-btn" onclick="confirmSell()">✅ বিক্রি নিশ্চিত করুন</button>
+    </div>
+    <button class="modal-close" style="margin-top:10px;width:100%" onclick="closeSell()">বাতিল</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== PRODUCTS =====
+const products=[
+  {id:1,name:"12mm রড",cat:"রড",unit:"kg",altUnit:"ft",kgPerFt:0.89,price:85,cost:75,stock:2800,min:500,stockUnit:"kg"},
+  {id:2,name:"10mm রড",cat:"রড",unit:"kg",altUnit:"ft",kgPerFt:0.62,price:83,cost:73,stock:1200,min:800,stockUnit:"kg"},
+  {id:3,name:"8mm রড",cat:"রড",unit:"kg",altUnit:"ft",kgPerFt:0.40,price:82,cost:72,stock:350,min:600,stockUnit:"kg"},
+  {id:4,name:"16mm রড",cat:"রড",unit:"kg",altUnit:"ft",kgPerFt:1.58,price:87,cost:77,stock:950,min:400,stockUnit:"kg"},
+  {id:5,name:"20mm রড",cat:"রড",unit:"kg",altUnit:"ft",kgPerFt:2.47,price:88,cost:78,stock:600,min:300,stockUnit:"kg"},
+  {id:6,name:"অ্যাঙ্গেল বার 2\"",cat:"অ্যাঙ্গেল",unit:"ft",altUnit:null,price:112,cost:95,stock:420,min:200,stockUnit:"ft"},
+  {id:7,name:"অ্যাঙ্গেল বার 1.5\"",cat:"অ্যাঙ্গেল",unit:"ft",altUnit:null,price:78,cost:65,stock:280,min:150,stockUnit:"ft"},
+  {id:8,name:"ফ্ল্যাট বার 3\"",cat:"ফ্ল্যাট",unit:"ft",altUnit:null,price:145,cost:120,stock:180,min:100,stockUnit:"ft"},
+  {id:9,name:"চ্যানেল বার 4\"",cat:"চ্যানেল",unit:"ft",altUnit:null,price:210,cost:175,stock:90,min:80,stockUnit:"ft"},
+  {id:10,name:"এমএস প্লেট 3mm",cat:"প্লেট",unit:"kg",altUnit:null,price:105,cost:90,stock:1400,min:500,stockUnit:"kg"},
+  {id:11,name:"এমএস প্লেট 6mm",cat:"প্লেট",unit:"kg",altUnit:null,price:108,cost:92,stock:880,min:400,stockUnit:"kg"},
+  {id:12,name:"পাইপ 1.5\" (GI)",cat:"পাইপ",unit:"ft",altUnit:null,price:185,cost:155,stock:240,min:120,stockUnit:"ft"},
+  {id:13,name:"পাইপ 2\" (GI)",cat:"পাইপ",unit:"ft",altUnit:null,price:245,cost:205,stock:160,min:100,stockUnit:"ft"},
+  {id:14,name:"সিমেন্ট (৫০ কেজি)",cat:"সিমেন্ট",unit:"বস্তা",altUnit:null,price:520,cost:460,stock:85,min:30,stockUnit:"বস্তা"},
+  {id:15,name:"বালু (ঘনফুট)",cat:"বালু",unit:"cft",altUnit:null,price:40,cost:30,stock:2000,min:500,stockUnit:"cft"},
+  {id:16,name:"ইট (প্রতি হাজার)",cat:"ইট",unit:"হাজার",altUnit:null,price:8500,cost:7200,stock:45,min:20,stockUnit:"হাজার"},
+  {id:17,name:"বোল্ট ও নাট সেট",cat:"হার্ডওয়্যার",unit:"সেট",altUnit:null,price:45,cost:35,stock:500,min:200,stockUnit:"সেট"},
+  {id:18,name:"ওয়েল্ডিং রড (বক্স)",cat:"ওয়েল্ডিং",unit:"বক্স",altUnit:null,price:680,cost:580,stock:40,min:20,stockUnit:"বক্স"},
+  {id:19,name:"গ্র্যাটিং প্লেট",cat:"প্লেট",unit:"sft",altUnit:null,price:320,cost:270,stock:120,min:50,stockUnit:"sft"},
+  {id:20,name:"টিন শিট (20 gauge)",cat:"টিন",unit:"sft",altUnit:null,price:95,cost:80,stock:680,min:300,stockUnit:"sft"},
+];
+
+// Demo today sales
+const dTimes=["08:30","09:05","09:42","10:15","10:50","11:20","11:55","12:30","13:10","13:45","14:20","14:55","15:30","16:05","16:40","17:15","17:50","18:25"];
+const dSales=[
+  {pid:1,qty:200,unit:"kg"},{pid:6,qty:40,unit:"ft"},{pid:14,qty:10,unit:"বস্তা"},
+  {pid:2,qty:150,unit:"kg"},{pid:10,qty:100,unit:"kg"},{pid:12,qty:30,unit:"ft"},
+  {pid:1,qty:300,unit:"kg"},{pid:7,qty:20,unit:"ft"},{pid:17,qty:50,unit:"সেট"},
+  {pid:4,qty:120,unit:"kg"},{pid:13,qty:15,unit:"ft"},{pid:18,qty:5,unit:"বক্স"},
+  {pid:1,qty:180,unit:"kg"},{pid:8,qty:25,unit:"ft"},{pid:20,qty:60,unit:"sft"},
+  {pid:5,qty:100,unit:"kg"},{pid:11,qty:80,unit:"kg"},{pid:16,qty:2,unit:"হাজার"}
+];
+
+let todaySales=dSales.map((s,i)=>{
+  const p=products.find(x=>x.id===s.pid);
+  const revenue=p.price*s.qty;
+  const profit=(p.price-p.cost)*s.qty;
+  return{...s,name:p.name,cat:p.cat,revenue,profit:Math.round(profit),time:dTimes[i]};
+});
+
+// cut orders demo
+const cutOrders=[
+  {prod:"12mm রড (40ft)",total:40,cut:12,remain:28,price:112*12,time:"09:20"},
+  {prod:"10mm রড (40ft)",total:40,cut:15,remain:25,price:83*0.62*15,time:"10:35"},
+  {prod:"অ্যাঙ্গেল বার 2\"",total:20,cut:8,remain:12,price:112*8,time:"11:45"},
+  {prod:"12mm রড (40ft)",total:40,cut:20,remain:20,price:112*20,time:"13:10"},
+];
+
+// history
+function genHistory(){
+  const h={};
+  for(let i=1;i<=30;i++){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const ds=d.toISOString().split('T')[0];
+    const cnt=Math.floor(Math.random()*15)+8;
+    let total=0,profit=0,kg=0;
+    const sales=[];
+    for(let j=0;j<cnt;j++){
+      const pr=products[Math.floor(Math.random()*products.length)];
+      const qty=Math.floor(Math.random()*200)+20;
+      const rev=pr.price*qty;const prf=(pr.price-pr.cost)*qty;
+      sales.push({name:pr.name,qty,unit:pr.unit,revenue:Math.round(rev)});
+      total+=rev;profit+=prf;
+      if(pr.unit==='kg')kg+=qty;
+    }
+    h[ds]={date:ds,sales,total:Math.round(total),profit:Math.round(profit),count:cnt,kg};
+  }
+  return h;
+}
+const histData=genHistory();
+
+// ===== RENDER =====
+function renderRealtime(){
+  document.getElementById('realtimeTbl').innerHTML=todaySales.map(s=>`
+    <tr>
+      <td><span style="font-weight:600;color:#e2e8f0">${s.name}</span><br><span style="font-size:10px;color:#475569">${s.cat}</span></td>
+      <td style="color:#e2e8f0;font-weight:500">${s.qty}</td>
+      <td><span class="badge ${s.unit==='kg'?'b-kg':s.unit==='ft'?'b-ft':s.unit==='ton'?'b-ton':'b-pcs'}">${s.unit}</span></td>
+      <td style="color:#fbbf24">৳${products.find(p=>p.name===s.name)?.price||0}/u</td>
+      <td style="color:#4ade80;font-weight:600">৳${s.revenue.toLocaleString()}</td>
+      <td style="color:#a78bfa">৳${s.profit.toLocaleString()}</td>
+      <td style="color:#475569;font-size:12px">${s.time}</td>
+    </tr>`).join('');
+}
+
+function renderOverviewAlerts(){
+  const low=products.filter(p=>p.stock<=p.min);
+  document.getElementById('overviewAlerts').innerHTML=low.map(p=>`
+    <div class="al-row">
+      <div class="al-icon red">⚠️</div>
+      <div><div class="al-title">${p.name}</div><div class="al-sub">স্টক: ${p.stock} ${p.stockUnit} — মিনিমাম ${p.min} ${p.stockUnit} দরকার</div></div>
+      <button class="order-btn">অর্ডার দিন</button>
+    </div>`).join('');
+}
+
+function renderSellTbl(){
+  document.getElementById('sellTbl').innerHTML=todaySales.map((s,i)=>`
+    <tr>
+      <td style="color:#475569">${i+1}</td>
+      <td style="font-weight:500;color:#e2e8f0">${s.name}</td>
+      <td style="color:#94a3b8">${s.qty}</td>
+      <td><span class="badge ${s.unit==='kg'?'b-kg':'b-ft'}">${s.unit}</span></td>
+      <td style="color:#4ade80;font-weight:600">৳${s.revenue.toLocaleString()}</td>
+      <td style="color:#a78bfa">৳${s.profit.toLocaleString()}</td>
+      <td style="color:#475569;font-size:12px">${s.time}</td>
+      <td><button onclick="delSale(${i})" style="background:none;border:none;color:#475569;cursor:pointer;font-size:14px">🗑</button></td>
+    </tr>`).join('');
+}
+
+function delSale(i){todaySales.splice(i,1);renderSellTbl();updateMet();toast('মুছে ফেলা হয়েছে');}
+
+function renderStockFull(){
+  const low=products.filter(p=>p.stock<=p.min);
+  document.getElementById('stockFull').innerHTML=low.length?low.map(p=>`
+    <div class="al-row">
+      <div class="al-icon red">⚠️</div>
+      <div><div class="al-title">${p.name}</div><div class="al-sub">বর্তমান: ${p.stock} ${p.stockUnit} — মিনিমাম ${p.min} ${p.stockUnit} দরকার</div></div>
+      <button class="order-btn">সাপ্লায়ারকে অর্ডার দিন</button>
+    </div>`).join(''):'<div style="padding:16px;text-align:center;color:#475569">কোনো সতর্কতা নেই ✓</div>';
+  document.getElementById('fullStockTbl').innerHTML=products.map(p=>{
+    const isLow=p.stock<=p.min;
+    return`<tr>
+      <td style="font-weight:500;color:#e2e8f0">${p.name}<br><span style="font-size:10px;color:#475569">${p.cat}</span></td>
+      <td style="font-weight:600;color:${isLow?'#f87171':'#4ade80'}">${p.stock}</td>
+      <td><span class="badge ${p.unit==='kg'?'b-kg':'b-ft'}">${p.stockUnit}</span></td>
+      <td style="color:#64748b">${p.min}</td>
+      <td>${isLow?'<span class="badge b-low">কম স্টক</span>':'<span class="badge b-ok">ঠিক আছে</span>'}</td>
+      <td style="color:#fbbf24;font-weight:600">৳${p.price}/${p.unit}</td>
+    </tr>`;}).join('');
+}
+
+function renderPriceGrid(){
+  document.getElementById('priceGrid').innerHTML=products.map(p=>`
+    <div class="price-card">
+      <div class="price-card-name">${p.name}</div>
+      <div class="price-row">
+        <span class="price-label">বিক্রয় মূল্য</span>
+        <div style="display:flex;align-items:center">
+          <input class="price-input" type="number" value="${p.price}" id="pr${p.id}" onchange="updatePrice(${p.id},this.value)"/>
+          <span class="price-unit">৳/${p.unit}</span>
+        </div>
+      </div>
+      <div class="price-row">
+        <span class="price-label">ক্রয় মূল্য</span>
+        <div style="display:flex;align-items:center">
+          <input class="price-input" type="number" value="${p.cost}" id="co${p.id}" style="color:#94a3b8" onchange="updateCost(${p.id},this.value)"/>
+          <span class="price-unit">৳/${p.unit}</span>
+        </div>
+      </div>
+      <div style="font-size:11px;color:#4ade80;margin-top:4px">মার্জিন: ৳${p.price-p.cost}/${p.unit} (${Math.round((p.price-p.cost)/p.price*100)}%)</div>
+    </div>`).join('');
+}
+
+function updatePrice(id,v){const p=products.find(x=>x.id==id);if(p)p.price=parseFloat(v)||p.price;toast('দাম আপডেট হয়েছে ✓');}
+function updateCost(id,v){const p=products.find(x=>x.id==id);if(p)p.cost=parseFloat(v)||p.cost;toast('ক্রয় মূল্য আপডেট হয়েছে ✓');}
+
+function calcCut(){
+  const total=parseFloat(document.getElementById('calcTotal').value)||40;
+  const cut=parseFloat(document.getElementById('calcCut').value)||12;
+  const price=parseFloat(document.getElementById('calcPrice').value)||112;
+  const prod=document.getElementById('calcProd').value;
+  const remain=total-cut;
+  const revenue=cut*price;
+  const r=document.getElementById('calcResult');
+  r.style.display='block';
+  r.innerHTML=`<b style="color:#fbbf24">${prod}</b> থেকে কাটার হিসাব:<br>
+  📏 কাস্টমার নেবে: <b style="color:#4ade80">${cut} ফুট</b><br>
+  📦 দোকানে থাকবে: <b style="color:#38bdf8">${remain} ফুট</b><br>
+  💰 বিক্রয় মূল্য: <b style="color:#fbbf24">৳${revenue.toLocaleString()}</b><br>
+  📋 বাকি অংশের মূল্য: <b style="color:#a78bfa">৳${(remain*price).toLocaleString()}</b>`;
+  // Add to cut log
+  const now=new Date();
+  const time=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  cutOrders.push({prod,total,cut,remain,price:revenue,time});
+  renderCutTbl();
+  toast(`কাটা সেভ: ${prod} — ${cut}ft → ৳${revenue.toLocaleString()}`);
+}
+
+function renderCutTbl(){
+  document.getElementById('cutTbl').innerHTML=cutOrders.map(c=>`
+    <tr>
+      <td style="font-weight:500;color:#e2e8f0">${c.prod}</td>
+      <td style="color:#94a3b8">${c.total} ft</td>
+      <td style="color:#f87171">${c.cut} ft</td>
+      <td style="color:#4ade80">${c.remain} ft</td>
+      <td style="color:#fbbf24;font-weight:600">৳${Math.round(c.price).toLocaleString()}</td>
+      <td style="color:#475569;font-size:12px">${c.time}</td>
+    </tr>`).join('');
+}
+
+function renderHistory(){
+  const range=document.getElementById('hRange').value;
+  const from=document.getElementById('hFrom').value;
+  const to=document.getElementById('hTo').value;
+  let days=Object.values(histData).sort((a,b)=>b.date.localeCompare(a.date));
+  if(from&&to)days=days.filter(d=>d.date>=from&&d.date<=to);
+  else if(range!=='all'){const n=parseInt(range);const cut=new Date();cut.setDate(cut.getDate()-n);days=days.filter(d=>new Date(d.date)>=cut);}
+  const bn=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  const el=document.getElementById('histContent');
+  if(!days.length){el.innerHTML='<div style="text-align:center;color:#475569;padding:20px">এই সময়ের কোনো তথ্য নেই</div>';return;}
+  el.innerHTML=days.map(day=>{
+    const dt=new Date(day.date);
+    const label=`${dt.getDate()} ${bn[dt.getMonth()]} ${dt.getFullYear()}`;
+    const top=day.sales.sort((a,b)=>b.revenue-a.revenue).slice(0,4);
+    return`<div class="hist-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:12px;font-weight:600;color:#64748b">📅 ${label}</div>
+        <div style="font-size:11px;color:#475569">${day.count}টি লেনদেন · ${day.kg} কেজি রড</div>
+      </div>
+      ${top.map(s=>`<div class="hist-row"><span style="color:#94a3b8">${s.name} × ${s.qty} ${s.unit}</span><span style="color:#4ade80">৳${s.revenue.toLocaleString()}</span></div>`).join('')}
+      ${day.sales.length>4?`<div style="font-size:11px;color:#475569;padding:3px 0">... আরো ${day.sales.length-4}টি পণ্য</div>`:''}
+      <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#fbbf24;margin-top:8px;padding-top:8px;border-top:1px solid #1a2540"><span>মোট বিক্রি</span><span>৳${day.total.toLocaleString()}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#a78bfa;margin-top:4px"><span>মোট লাভ</span><span>৳${day.profit.toLocaleString()}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function updateMet(){
+  const total=todaySales.reduce((s,x)=>s+x.revenue,0);
+  const profit=todaySales.reduce((s,x)=>s+x.profit,0);
+  const kg=todaySales.filter(x=>x.unit==='kg').reduce((s,x)=>s+x.qty,0);
+  document.getElementById('m-sell').textContent='৳'+total.toLocaleString();
+  document.getElementById('m-profit').textContent='৳'+profit.toLocaleString();
+  document.getElementById('m-weight').textContent=(kg/1000).toFixed(1)+' টন';
+}
+
+// ===== AI CHAT =====
+const aiAns={
+  'আজকে কত বিক্রি হলো':()=>{const t=todaySales.reduce((s,x)=>s+x.revenue,0);const p=todaySales.reduce((s,x)=>s+x.profit,0);return`আজকে মোট বিক্রি ৳${t.toLocaleString()} — ${todaySales.length}টি লেনদেন। লাভ হয়েছে ৳${p.toLocaleString()}।`;},
+  'সেরা পণ্য':()=>{const m={};todaySales.forEach(s=>{m[s.name]=(m[s.name]||0)+s.revenue;});const s=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,3);return`আজকের সেরা ৩ পণ্য:\n১. ${s[0][0]} — ৳${s[0][1].toLocaleString()}\n২. ${s[1]?s[1][0]+' — ৳'+s[1][1].toLocaleString():'-'}\n৩. ${s[2]?s[2][0]+' — ৳'+s[2][1].toLocaleString():'-'}`;},
+  'স্টক কম':()=>{const l=products.filter(p=>p.stock<=p.min);return l.length?`${l.length}টি পণ্যের স্টক কম:\n${l.map(p=>`• ${p.name}: ${p.stock} ${p.stockUnit} বাকি`).join('\n')}`:' সব স্টক ঠিক আছে।';},
+  '৭ দিনে':()=>{const d=Object.values(histData).slice(0,7);const t=d.reduce((s,x)=>s+x.total,0);const p=d.reduce((s,x)=>s+x.profit,0);return`গত ৭ দিনে মোট বিক্রি ৳${t.toLocaleString()} এবং লাভ ৳${p.toLocaleString()}। প্রতিদিন গড়ে ৳${Math.round(t/7).toLocaleString()} বিক্রি হয়েছে।`;},
+  'আজকের লাভ':()=>{const p=todaySales.reduce((s,x)=>s+x.profit,0);const t=todaySales.reduce((s,x)=>s+x.revenue,0);return`আজকের লাভ ৳${p.toLocaleString()}। মার্জিন ${Math.round(p/t*100)}%।`;},
+  'দাম বাড়লে':()=>`রডের দাম ১ টাকা বাড়লে প্রতি কেজিতে ১ টাকা বেশি লাভ হবে। আজকে ${todaySales.filter(x=>x.unit==='kg').reduce((s,x)=>s+x.qty,0)} কেজি বিক্রি হয়েছে — দাম ১ টাকা বাড়লে আজকেই ৳${todaySales.filter(x=>x.unit==='kg').reduce((s,x)=>s+x.qty,0)} বেশি লাভ হতো।`,
+};
+function askAI(q){
+  addMsg(q,'user');
+  setTimeout(()=>{
+    let r='এই প্রশ্নের উত্তর পেলাম না। বিক্রি, স্টক, লাভ বা দাম নিয়ে জিজ্ঞেস করুন।';
+    for(const[k,fn] of Object.entries(aiAns)){if(q.includes(k.split(' ')[0])||q.includes(k)){r=fn();break;}}
+    addMsg(r,'ai');
+  },700);
+}
+function sendChat(){const q=document.getElementById('chatIn').value.trim();if(!q)return;document.getElementById('chatIn').value='';askAI(q);}
+function addMsg(text,role){
+  const el=document.getElementById('chatMsgs');
+  const d=document.createElement('div');d.className='msg '+role;
+  d.innerHTML=`<div class="avatar ${role}">${role==='ai'?'AI':'আপ'}</div><div class="bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+}
+
+// ===== VOICE =====
+let recog=null,listening=false;
+const wn={'এক':1,'একটা':1,'দুই':2,'দুইটা':2,'তিন':3,'তিনটা':3,'চার':4,'চারটা':4,'পাঁচ':5,'পাঁচটা':5,'দশ':10,'বিশ':20,'ত্রিশ':30,'পঞ্চাশ':50,'একশ':100,'দুইশ':200,'তিনশ':300,'৫০':50,'১০০':100,'২০০':200,'৫':5,'১০':10,'২০':20,'৫০':50};
+function openVoice(){document.getElementById('voiceModal').classList.add('on');}
+function closeVoice(){document.getElementById('voiceModal').classList.remove('on');if(listening&&recog)recog.stop();}
+function toggleMic(){
+  if(!('webkitSpeechRecognition'in window)&&!('SpeechRecognition'in window)){showVR('Chrome ব্রাউজারে কাজ করে।','err');return;}
+  if(listening){recog.stop();return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recog=new SR();recog.lang='bn-BD';recog.continuous=false;recog.interimResults=true;
+  recog.onstart=()=>{listening=true;document.getElementById('micBtn').classList.add('on');document.getElementById('micStat').textContent='🔴 শুনছি... বলুন';document.getElementById('transcript').textContent='...';document.getElementById('voiceRes').style.display='none';};
+  recog.onresult=(e)=>{document.getElementById('transcript').textContent=Array.from(e.results).map(r=>r[0].transcript).join('');};
+  recog.onend=()=>{listening=false;document.getElementById('micBtn').classList.remove('on');document.getElementById('micStat').textContent='মাইক বোতাম চাপুন';const t=document.getElementById('transcript').textContent;if(t&&t!=='...')processVoice(t);};
+  recog.onerror=()=>{listening=false;document.getElementById('micBtn').classList.remove('on');};
+  recog.start();
+}
+function processVoice(text){
+  const lower=text.toLowerCase();
+  let best=null,bs=0;
+  products.forEach(p=>{const words=p.name.toLowerCase().split(/\s+/);let sc=0;words.forEach(w=>{if(w.length>1&&lower.includes(w))sc++;});if(sc>bs){bs=sc;best=p;}});
+  const r=document.getElementById('voiceRes');r.style.display='block';
+  if(!best||bs===0){r.className='vr vr-err';r.textContent='পণ্য বুঝতে পারিনি। আবার বলুন।';return;}
+  let qty=50;const parts=lower.split(/\s+/);
+  for(let w of parts){if(wn[w]){qty=wn[w];break;}const n=parseInt(w);if(!isNaN(n)&&n>0){qty=n;break;}}
+  const revenue=best.price*qty;const profit=(best.price-best.cost)*qty;
+  best.stock=Math.max(0,best.stock-qty);
+  const now=new Date();const time=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  todaySales.push({name:best.name,cat:best.cat,qty,unit:best.unit,revenue,profit:Math.round(profit),time});
+  updateMet();renderRealtime();
+  r.className='vr vr-ok';r.textContent=`✅ সেভ: ${best.name} ${qty} ${best.unit} — ৳${revenue.toLocaleString()}। স্টক: ${best.stock} ${best.stockUnit}`;
+  toast(`ভয়েস এন্ট্রি: ${best.name} — ৳${revenue.toLocaleString()}`);
+}
+function showVR(msg,type){const r=document.getElementById('voiceRes');r.style.display='block';r.className='vr vr-'+type;r.textContent=msg;}
+
+// ===== SELL MODAL =====
+let cart={};
+let sfilt=[...products];
+function openSell(){cart={};document.getElementById('sSearch').value='';sfilt=[...products];renderSList();renderCart2();document.getElementById('sellModal').classList.add('on');}
+function closeSell(){document.getElementById('sellModal').classList.remove('on');}
+function filterSell(){const q=document.getElementById('sSearch').value.toLowerCase();sfilt=q?products.filter(p=>p.name.toLowerCase().includes(q)||p.cat.toLowerCase().includes(q)):[...products];renderSList();}
+function renderSList(){
+  document.getElementById('slist').innerHTML=sfilt.slice(0,12).map(p=>{
+    const c=cart[p.id]||{qty:50,unit:p.unit};
+    return`<div class="prod-item">
+      <div><div class="pi-name">${p.name}</div><div class="pi-meta">${p.cat} · স্টক ${p.stock} ${p.stockUnit} · ৳${p.price}/${p.unit}</div></div>
+      <div class="pi-right">
+        <div class="qctrl">
+          <button class="qb" onclick="adjC2(${p.id},-10)">−</button>
+          <input class="qv" type="number" value="${c.qty}" id="cq${p.id}" onchange="setC2(${p.id},this.value)" style="width:52px"/>
+          <button class="qb" onclick="adjC2(${p.id},10)">+</button>
+        </div>
+        <span style="font-size:10px;color:#64748b">${p.unit}</span>
+        <button class="add-c-btn" onclick="addC2(${p.id})">+ যোগ</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function adjC2(id,d){if(!cart[id]){const p=products.find(x=>x.id==id);cart[id]={qty:50,unit:p.unit};}cart[id].qty=Math.max(1,(cart[id].qty||1)+d);const i=document.getElementById('cq'+id);if(i)i.value=cart[id].qty;}
+function setC2(id,v){if(!cart[id]){const p=products.find(x=>x.id==id);cart[id]={qty:1,unit:p.unit};}cart[id].qty=Math.max(1,parseInt(v)||1);}
+function addC2(id){const qty=parseInt(document.getElementById('cq'+id)?.value)||1;const p=products.find(x=>x.id==id);cart[id]={qty,unit:p.unit};renderCart2();toast('কার্টে যোগ হয়েছে ✓');}
+function renderCart2(){
+  const items=Object.entries(cart);const cb=document.getElementById('cartBot');
+  if(!items.length){cb.style.display='none';return;}
+  cb.style.display='block';let total=0;
+  document.getElementById('cRows').innerHTML=items.map(([id,{qty,unit}])=>{
+    const p=products.find(x=>x.id==id);const sub=p.price*qty;total+=sub;
+    return`<div class="c-row"><span>${p.name} × ${qty} ${unit}</span><span style="color:#fbbf24">৳${sub.toLocaleString()}</span></div>`;
+  }).join('');
+  document.getElementById('cTotal').textContent='৳'+total.toLocaleString();
+}
+function confirmSell(){
+  const items=Object.entries(cart);if(!items.length)return;
+  let total=0;
+  items.forEach(([id,{qty}])=>{
+    const p=products.find(x=>x.id==id);
+    const rev=p.price*qty;const prf=(p.price-p.cost)*qty;
+    p.stock=Math.max(0,p.stock-qty);total+=rev;
+    const now=new Date();const time=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+    todaySales.push({name:p.name,cat:p.cat,qty,unit:p.unit,revenue:rev,profit:Math.round(prf),time});
+  });
+  updateMet();renderRealtime();cart={};closeSell();
+  toast(`✅ বিক্রি সেভ! ৳${total.toLocaleString()}`);
+}
+
+// ===== NAV =====
+function showPane(t){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));
+  document.getElementById('pane-'+t).classList.add('on');
+  const tabs=['overview','sell','stock','price','cut','history','ai'];
+  const navs=document.querySelectorAll('.nav-item');
+  tabs.forEach((tab,i)=>{if(tab===t)navs[i].classList.add('on');});
+  if(t==='stock')renderStockFull();
+  if(t==='price')renderPriceGrid();
+  if(t==='history')renderHistory();
+  if(t==='sell')renderSellTbl();
+  if(t==='cut')renderCutTbl();
+  if(t==='overview'){renderRealtime();renderOverviewAlerts();}
+}
+
+function updateTime(){document.getElementById('liveTime').textContent=new Date().toLocaleTimeString('bn-BD');}
+setInterval(updateTime,1000);updateTime();
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',3000);}
+
+// INIT
+renderRealtime();renderOverviewAlerts();renderCutTbl();
+</script>
+</body>
+</html>
